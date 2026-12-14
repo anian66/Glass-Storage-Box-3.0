@@ -16,7 +16,8 @@ import { setErrorSink } from '../core/logger.js';
 import { resourceService } from './resourceService.js';
 import { extensionService } from './extensionService.js';
 import { resolveHostContext } from '../adapters/baseAdapter.js';
-import { hostWin, state, saveState } from '../../modules/state.js';
+import { hostWin, doc, state, saveState, getEffectiveMode } from '../../modules/state.js';
+import { ManagementCenterUI } from '../ui/managementCenter.js';
 import {
   dockElement,
   undockElement,
@@ -38,6 +39,7 @@ import {
 import { recordDiagError } from '../../modules/diagnostics.js';
 
 let wiredDisposer = null;
+let managementCenter = null;
 
 function hydrateRegistryAndRelationsFromState() {
   if (state.relations && typeof state.relations === 'object') {
@@ -64,6 +66,16 @@ export function wireDockServices() {
   resourceService.registerDefaultAdapters(hostCtx);
   resourceService.syncAll(hostCtx).catch(() => {});
   extensionService.scanAndSync(hostCtx).catch(() => {});
+  managementCenter = new ManagementCenterUI({
+    doc,
+    registry,
+    resourceService,
+    extensionService,
+    bus: eventBus,
+    getTheme: getEffectiveMode,
+    onOpenLegacyDiagnostics: () => switchSubView('diagnostics'),
+    onOpenLegacySettings: () => switchSubView('settings'),
+  });
 
   setErrorSink((scope, message, err, meta) => {
     recordDiagError('ERR_RUNTIME_EXCEPTION', scope, message, err, meta || {});
@@ -90,6 +102,10 @@ export function wireDockServices() {
 
     // DockEngine -> Diagnostics
     'diag:recordError': recordDiagError,
+
+    // P5 统一管理中心入口
+    'ui:openManagementCenter': (pageId = 'overview') => managementCenter?.open(pageId),
+    'ui:closeManagementCenter': () => managementCenter?.close(),
   });
 
   const offDocked = eventBus.on('dock:itemDocked', (item) => {
@@ -142,6 +158,7 @@ export function wireDockServices() {
     setErrorSink(null);
     clearActions();
     resourceService.dispose();
+    if (managementCenter) { managementCenter.dispose(); managementCenter = null; }
     extensionService.dispose();
     registry.clear();
     wiredDisposer = null;

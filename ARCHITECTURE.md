@@ -241,3 +241,12 @@ graph TD
 - `src/adapters/extensionAdapterManager.js`：可插拔扩展适配器注册/启用/停用/dispose 管理器，内置 VDOM 与 Shadow DOM 安全护栏、未知来源禁止自动接管降级（`entry-only`）以及重复接管冲突检测。
 - `src/services/extensionService.js`：统一扩展扫描同步、悬浮 DOM 安全登记、用户手动入口登记及兼容状态报告输出，已接入 `dockService.js` 生命周期。
 - `ADAPTER_SPEC.md`：正式沉淀 Adapter 接口契约、DOM 安全规则与兼容状态分级规范。
+
+---
+
+## 13. P5 统一管理 UI（当前真实结构）
+
+- `src/ui/views/pageConfig.js`：定义 12 个标准管理页面（总览、第三方扩展、悬浮 UI 收纳、世界书、预设、正则规则、TavernHelper 脚本、自定义入口、文件夹与分类、全局搜索、诊断中心、设置）与 4 种排序模式。
+- `src/ui/styles/managementCenter.css.js`：保留 Glass Storage Box 毛玻璃视觉风格，支持浅色/深色主题与桌面三栏/移动端响应式布局。
+- `src/ui/components/detailPanel.js`：对象详情面板纯渲染组件，展示来源、状态、兼容模式、能力、标签、多选分类与可用操作。
+- `src/ui/managementCenter.js`：`ManagementCenterUI` 控制器严格遵守「UI 只展示与收集操作、全部业务委派 Service 执行」约束；关闭管理界面仅隐藏浮层，绝不停止后台同步与恢复逻辑。
