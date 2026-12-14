@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/p1_core.test.mjs && node tests/p2_models_registry.test.mjs"
+    "test": "node tests/p1_core.test.mjs && node tests/p2_models_registry.test.mjs && node tests/p3_resources.test.mjs"
   }
 }

@@ -13,7 +13,9 @@ import { relations } from '../core/relations.js';
 import { createFloatingUiObject, createCustomEntryObject, FLOATING_SUBTYPES } from '../core/models.js';
 import { normalizeAlias } from '../core/idGenerator.js';
 import { setErrorSink } from '../core/logger.js';
-import { state, saveState } from '../../modules/state.js';
+import { resourceService } from './resourceService.js';
+import { resolveHostContext } from '../adapters/baseAdapter.js';
+import { hostWin, state, saveState } from '../../modules/state.js';
 import {
   dockElement,
   undockElement,
@@ -57,6 +59,9 @@ export function wireDockServices() {
   if (wiredDisposer) wiredDisposer();
 
   hydrateRegistryAndRelationsFromState();
+  const hostCtx = resolveHostContext(hostWin);
+  resourceService.registerDefaultAdapters(hostCtx);
+  resourceService.syncAll(hostCtx).catch(() => {});
 
   setErrorSink((scope, message, err, meta) => {
     recordDiagError('ERR_RUNTIME_EXCEPTION', scope, message, err, meta || {});
@@ -134,6 +139,7 @@ export function wireDockServices() {
     offRelations();
     setErrorSink(null);
     clearActions();
+    resourceService.dispose();
     registry.clear();
     wiredDisposer = null;
   };

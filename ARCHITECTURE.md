@@ -220,3 +220,15 @@ graph TD
 - `src/core/relations.js`：`RelationStore` 仅存储对象 ID 引用（支持多对多分类、标签、收藏与最近使用），绝不复制原始对象。
 - `src/core/registry.js`：支持别名命中、改名/消失/重现/来源变化事件（`registry:renamed` / `registry:disappeared` / `registry:reappeared` / `registry:sourceChanged`），并严格隔离 `removeFromIndex()` 与受控的 `requestOriginalDelete()`。
 - `src/core/migrations.js`：升级至 `schemaVersion: 3`，将旧版 `folders`/`itemFolders`/`savedBalls`/`order` 幂等迁移生成 `legacySigToId` 与 `relations`，同时保留全部旧字段向后兼容。
+
+---
+
+## 11. P3 资源管理系统（当前真实结构）
+
+- `src/adapters/baseAdapter.js`：统一适配器基类（`detect` / `discover` / `getMetadata` / `getCapabilities` / `open` / `execute` / `subscribe` / `dispose`）与 `normalizeAdapterContext`，默认拦截未授权的 L3 写入/修改/删除动作。
+- 独立资源适配器（全部默认只读）：
+  - `src/adapters/worldbookAdapter.js`：世界书只读索引、快捷打开、新增/改名/消失检测。
+  - `src/adapters/presetAdapter.js`：预设只读索引、激活预设标记，仅在 `presetManager.selectPreset` 存在时支持安全切换。
+  - `src/adapters/regexAdapter.js`：正则规则启用状态索引、原生管理界面跳转、修改/删除强制 L3 授权。
+  - `src/adapters/tavernHelperAdapter.js`：仅基于结构化接口与明确 `id` 索引酒馆助手脚本（拒绝模糊字符串推断），仅在官方接口可用时允许切换/执行。
+- `src/services/resourceService.js`：统一资源编排服务，提供全量/单适配器同步、全局搜索、纯引用分类/标签/收藏/最近使用与资源统计，已接入 `dockService.js` 生命周期。
