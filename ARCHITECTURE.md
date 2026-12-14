@@ -232,3 +232,12 @@ graph TD
   - `src/adapters/regexAdapter.js`：正则规则启用状态索引、原生管理界面跳转、修改/删除强制 L3 授权。
   - `src/adapters/tavernHelperAdapter.js`：仅基于结构化接口与明确 `id` 索引酒馆助手脚本（拒绝模糊字符串推断），仅在官方接口可用时允许切换/执行。
 - `src/services/resourceService.js`：统一资源编排服务，提供全量/单适配器同步、全局搜索、纯引用分类/标签/收藏/最近使用与资源统计，已接入 `dockService.js` 生命周期。
+
+---
+
+## 12. P4 第三方扩展适配器系统（当前真实结构）
+
+- `src/scanners/extensionScanner.js`：只读扫描已安装扩展元数据与可靠启用状态（无可靠来源时保持 `enabled: null`），建立 DOM 节点与扩展来源的置信度关联（`high` / `medium` / `unknown`）及悬浮 UI 子类型识别。
+- `src/adapters/extensionAdapterManager.js`：可插拔扩展适配器注册/启用/停用/dispose 管理器，内置 VDOM 与 Shadow DOM 安全护栏、未知来源禁止自动接管降级（`entry-only`）以及重复接管冲突检测。
+- `src/services/extensionService.js`：统一扩展扫描同步、悬浮 DOM 安全登记、用户手动入口登记及兼容状态报告输出，已接入 `dockService.js` 生命周期。
+- `ADAPTER_SPEC.md`：正式沉淀 Adapter 接口契约、DOM 安全规则与兼容状态分级规范。

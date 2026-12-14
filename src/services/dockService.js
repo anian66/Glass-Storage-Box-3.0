@@ -14,6 +14,7 @@ import { createFloatingUiObject, createCustomEntryObject, FLOATING_SUBTYPES } fr
 import { normalizeAlias } from '../core/idGenerator.js';
 import { setErrorSink } from '../core/logger.js';
 import { resourceService } from './resourceService.js';
+import { extensionService } from './extensionService.js';
 import { resolveHostContext } from '../adapters/baseAdapter.js';
 import { hostWin, state, saveState } from '../../modules/state.js';
 import {
@@ -62,6 +63,7 @@ export function wireDockServices() {
   const hostCtx = resolveHostContext(hostWin);
   resourceService.registerDefaultAdapters(hostCtx);
   resourceService.syncAll(hostCtx).catch(() => {});
+  extensionService.scanAndSync(hostCtx).catch(() => {});
 
   setErrorSink((scope, message, err, meta) => {
     recordDiagError('ERR_RUNTIME_EXCEPTION', scope, message, err, meta || {});
@@ -140,6 +142,7 @@ export function wireDockServices() {
     setErrorSink(null);
     clearActions();
     resourceService.dispose();
+    extensionService.dispose();
     registry.clear();
     wiredDisposer = null;
   };
