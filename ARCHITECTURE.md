@@ -250,3 +250,11 @@ graph TD
 - `src/ui/styles/managementCenter.css.js`：保留 Glass Storage Box 毛玻璃视觉风格，支持浅色/深色主题与桌面三栏/移动端响应式布局。
 - `src/ui/components/detailPanel.js`：对象详情面板纯渲染组件，展示来源、状态、兼容模式、能力、标签、多选分类与可用操作。
 - `src/ui/managementCenter.js`：`ManagementCenterUI` 控制器严格遵守「UI 只展示与收集操作、全部业务委派 Service 执行」约束；关闭管理界面仅隐藏浮层，绝不停止后台同步与恢复逻辑。
+
+---
+
+## 14. P6 快捷操作、诊断与安全机制（当前真实结构）
+
+- `src/services/actionService.js`：统一动作执行器，强制实施 L1（默认允许）/ L2（按能力与公开接口开放）/ L3（必须同时 `authorized: true && confirmed: true` 且自动前置备份）三级权限策略，并维护动作审计日志与撤销栈。
+- `src/core/backupService.js`：提供带 FNV-1a 校验和防篡改的配置快照备份、恢复前自动安全快照以及 `safeMigrate` 数据迁移失败回滚保护。
+- `src/diagnostics/diagnosticsCenter.js`：聚合扩展扫描、资源索引、DOM 接管冲突、接管/恢复记录完整性、生命周期监听器/观察器清理健康度与错误/动作失败审计六大诊断域。

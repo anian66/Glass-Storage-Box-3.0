@@ -15,8 +15,12 @@ import { normalizeAlias } from '../core/idGenerator.js';
 import { setErrorSink } from '../core/logger.js';
 import { resourceService } from './resourceService.js';
 import { extensionService } from './extensionService.js';
+import { ActionService } from './actionService.js';
+import { backupService } from '../core/backupService.js';
+import { lifecycle } from '../core/lifecycle.js';
+import { DiagnosticsCenter } from '../diagnostics/diagnosticsCenter.js';
 import { resolveHostContext } from '../adapters/baseAdapter.js';
-import { hostWin, doc, state, saveState, getEffectiveMode } from '../../modules/state.js';
+import { hostWin, doc, state, dockedItems, diagRuntimeErrors, saveState, getEffectiveMode } from '../../modules/state.js';
 import { ManagementCenterUI } from '../ui/managementCenter.js';
 import {
   dockElement,
@@ -40,6 +44,8 @@ import { recordDiagError } from '../../modules/diagnostics.js';
 
 let wiredDisposer = null;
 let managementCenter = null;
+let actionServiceInstance = null;
+let diagnosticsCenterInstance = null;
 
 function hydrateRegistryAndRelationsFromState() {
   if (state.relations && typeof state.relations === 'object') {
@@ -66,6 +72,23 @@ export function wireDockServices() {
   resourceService.registerDefaultAdapters(hostCtx);
   resourceService.syncAll(hostCtx).catch(() => {});
   extensionService.scanAndSync(hostCtx).catch(() => {});
+  actionServiceInstance = new ActionService({
+    registry,
+    resourceService,
+    backupService,
+    bus: eventBus,
+    getStateSnapshot: () => state,
+  });
+  diagnosticsCenterInstance = new DiagnosticsCenter({
+    lifecycle,
+    registry,
+    resourceService,
+    extensionService,
+    actionService: actionServiceInstance,
+    backupService,
+    getDockedItems: () => dockedItems,
+    getRuntimeErrors: () => diagRuntimeErrors,
+  });
   managementCenter = new ManagementCenterUI({
     doc,
     registry,
@@ -106,6 +129,12 @@ export function wireDockServices() {
     // P5 统一管理中心入口
     'ui:openManagementCenter': (pageId = 'overview') => managementCenter?.open(pageId),
     'ui:closeManagementCenter': () => managementCenter?.close(),
+
+    // P6 统一动作与诊断恢复入口
+    'action:execute': (req) => actionServiceInstance?.execute(req),
+    'action:undo': () => actionServiceInstance?.undoLast(),
+    'diag:fullReport': () => diagnosticsCenterInstance?.runFullDiagnostics(),
+    'backup:create': (reason = 'manual') => backupService.createSnapshot(state, reason),
   });
 
   const offDocked = eventBus.on('dock:itemDocked', (item) => {
@@ -159,6 +188,8 @@ export function wireDockServices() {
     clearActions();
     resourceService.dispose();
     if (managementCenter) { managementCenter.dispose(); managementCenter = null; }
+    actionServiceInstance = null;
+    diagnosticsCenterInstance = null;
     extensionService.dispose();
     registry.clear();
     wiredDisposer = null;
