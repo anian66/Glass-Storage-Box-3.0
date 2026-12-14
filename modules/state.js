@@ -563,6 +563,9 @@ export const defaultState = {
   hasCompletedFirstScan: false,
   savedBalls: {},
   itemModes: {},
+  legacySigToId: {},
+  relations: { categories: {}, tags: {}, favorites: [], recents: [] },
+  customEntries: [],
   updateSource: DEFAULT_UPDATE_SOURCE,
   lastUpdateCheck: 0,
   appearance: { ...defaultAppearance },
@@ -901,6 +904,11 @@ export function normalizeLoadedState(p) {
       hasCompletedFirstScan: Boolean(p.hasCompletedFirstScan || cleanOrder.length > 0 || Object.keys(cleanSavedBalls).length > 0),
       savedBalls: cleanSavedBalls,
       itemModes: sanitizePlainRecord(p.itemModes),
+      legacySigToId: sanitizePlainRecord(p.legacySigToId, 500),
+      relations: (p.relations && typeof p.relations === 'object' && !Array.isArray(p.relations))
+        ? p.relations
+        : { categories: {}, tags: {}, favorites: [], recents: [] },
+      customEntries: Array.isArray(p.customEntries) ? p.customEntries.slice(0, 200) : [],
       updateSource: sanitizeUpdateSource(p.updateSource),
       lastUpdateCheck: Number.isFinite(Number(p.lastUpdateCheck)) ? Number(p.lastUpdateCheck) : 0,
       schemaVersion: Number.isInteger(Number(p.schemaVersion)) ? Number(p.schemaVersion) : CURRENT_SCHEMA_VERSION,

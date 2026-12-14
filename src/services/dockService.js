@@ -1,15 +1,19 @@
 /**
- * src/services/dockService.js — P1 业务编排服务层
+ * src/services/dockService.js — P1/P2 业务编排服务层
  *
  * 职责：
  *  - 作为唯一允许同时连接 scanner / dockEngine / diagnostics / ui 的编排层，
  *    通过 serviceBridge 与 eventBus 绑定跨模块回调，彻底消除下层模块之间的循环依赖。
- *  - 同步维护统一对象注册表（registry）与生命周期清理。
+ *  - 将悬浮 UI 对象与用户自定义入口同步接入 P2 统一对象注册表（registry）与纯引用关系表（relations）。
  */
 import { registerActions, clearActions } from '../core/serviceBridge.js';
 import { eventBus } from '../core/eventBus.js';
 import { registry } from '../core/registry.js';
+import { relations } from '../core/relations.js';
+import { createFloatingUiObject, createCustomEntryObject, FLOATING_SUBTYPES } from '../core/models.js';
+import { normalizeAlias } from '../core/idGenerator.js';
 import { setErrorSink } from '../core/logger.js';
+import { state, saveState } from '../../modules/state.js';
 import {
   dockElement,
   undockElement,
@@ -32,8 +36,27 @@ import { recordDiagError } from '../../modules/diagnostics.js';
 
 let wiredDisposer = null;
 
+function hydrateRegistryAndRelationsFromState() {
+  if (state.relations && typeof state.relations === 'object') {
+    relations.fromJSON(state.relations);
+  }
+  if (Array.isArray(state.customEntries)) {
+    for (const raw of state.customEntries) {
+      if (!raw || typeof raw !== 'object') continue;
+      registry.upsert(createCustomEntryObject(raw));
+    }
+  }
+}
+
+function persistRelationsToState() {
+  state.relations = relations.toJSON();
+  saveState(false);
+}
+
 export function wireDockServices() {
   if (wiredDisposer) wiredDisposer();
+
+  hydrateRegistryAndRelationsFromState();
 
   setErrorSink((scope, message, err, meta) => {
     recordDiagError('ERR_RUNTIME_EXCEPTION', scope, message, err, meta || {});
@@ -64,41 +87,51 @@ export function wireDockServices() {
 
   const offDocked = eventBus.on('dock:itemDocked', (item) => {
     if (!item || !item.sig) return;
-    registry.register({
-      id: `floating:${item.sig}`,
-      type: 'floating-ui',
-      subtype: item.isIsland ? 'island' : 'ball',
-      source: {
-        provider: item.sourceType === 'script' ? 'tavern-helper' : 'sillytavern',
-        name: item.label || item.sig,
-        pluginId: item.hostId || null,
-      },
-      metadata: {
-        title: item.label || item.sig,
-        description: '',
-        icon: '',
-        tags: [],
-        legacySig: item.sig,
-      },
-      state: {
-        available: Boolean(item.el && item.el.isConnected),
-        favorite: false,
-        categoryId: null,
-        dockMode: item.dockMode || 'mirror',
-      },
-      capabilities: ['open', 'undock'],
-      adapter: 'floating-ui-default',
+    const mappedId = state.legacySigToId?.[item.sig];
+    const obj = createFloatingUiObject({
+      id: mappedId || undefined,
+      legacySig: item.sig,
+      subtype: item.isIsland ? FLOATING_SUBTYPES.ISLAND : FLOATING_SUBTYPES.BALL,
+      provider: item.sourceType === 'script' ? 'tavern-helper' : 'sillytavern',
+      pluginId: item.hostId || null,
+      title: item.label || item.sig,
+      available: Boolean(item.el && item.el.isConnected),
+      dockMode: item.dockMode || 'mirror',
     });
+    const registered = registry.upsert(obj, {
+      aliases: [normalizeAlias('legacy', item.sig)],
+    });
+    if (!state.legacySigToId || typeof state.legacySigToId !== 'object') {
+      state.legacySigToId = {};
+    }
+    if (state.legacySigToId[item.sig] !== registered.id) {
+      state.legacySigToId[item.sig] = registered.id;
+    }
+    const folderId = state.itemFolders?.[item.sig];
+    if (folderId) {
+      relations.addObjectToCategory(registered.id, folderId);
+    }
   });
 
-  const offUndocked = eventBus.on('dock:itemUndocked', ({ sig } = {}) => {
-    if (sig) registry.unregister(`floating:${sig}`);
+  const offUndocked = eventBus.on('dock:itemUndocked', ({ sig, removeIndex = false } = {}) => {
+    if (!sig) return;
+    const alias = normalizeAlias('legacy', sig);
+    if (removeIndex) {
+      registry.removeFromIndex(alias, { cleanRelations: true });
+    } else {
+      registry.markDisappeared(alias, 'undocked');
+    }
+  });
+
+  const offRelations = eventBus.on('relations:changed', () => {
+    persistRelationsToState();
   });
 
   wiredDisposer = () => {
     unregisterActions();
     offDocked();
     offUndocked();
+    offRelations();
     setErrorSink(null);
     clearActions();
     registry.clear();

@@ -1,7 +1,7 @@
 # Glass Storage Box 3.0 — 开发进度追踪（DEVELOPMENT_STATUS）
 
-> 最后更新：2026-12-14  
-> 当前阶段：**P1 核心架构重构（已完成，等待用户验收）**  
+> 最后更新：2026-12-15  
+> 当前阶段：**P2 统一对象注册与数据模型（已完成，等待用户验收）**  
 > 仓库地址：`https://github.com/anian66/Glass-Storage-Box-3.0`
 
 ---
@@ -11,9 +11,9 @@
 | 阶段 | 名称 | 状态 | 说明 |
 | --- | --- | --- | --- |
 | **P0** | 项目审计与基线 | **已验收** | 已完成全仓库代码审计并产出 `ARCHITECTURE.md` |
-| **P1** | 核心架构重构 | **已完成（待验收）** | 已建立 `src/core/` 与 `src/services/dockService.js`，彻底消除 4 向循环依赖并通过 8/8 自动化测试 |
-| P2 | 统一对象注册系统 | 未开始 | 等待 P1 验收后进入 |
-| P3 | 资源管理系统 | 未开始 | — |
+| **P1** | 核心架构重构 | **已验收** | 已建立 `src/core/` 与 `src/services/dockService.js`，彻底消除循环依赖 |
+| **P2** | 统一对象注册系统 | **已完成（待验收）** | 已实现四类对象模型、稳定 ID、纯引用关系存储、改名/消失/重现/来源变更处理及索引移除与原资源删除隔离 |
+| P3 | 资源管理系统 | 未开始 | 等待 P2 验收后进入 |
 | P4 | 第三方扩展适配器 | 未开始 | — |
 | P5 | 统一管理 UI | 未开始 | — |
 | P6 | 快捷操作与安全机制 | 未开始 | — |
@@ -21,16 +21,15 @@
 
 ---
 
-## P1 任务核对清单
+## P2 任务核对清单
 
-- [x] 明确各模块单一职责，保持既有稳定 DOM/事件算法等价平移
-- [x] 建立统一生命周期管理（`src/core/lifecycle.js`）
-- [x] 建立异常隔离事件总线（`src/core/eventBus.js`）
-- [x] 建立统一状态与存储服务（`src/core/storage.js` + `modules/state.js`）
-- [x] 建立 `schemaVersion`（v1 -> v2）与迁移前自动备份机制（`src/core/migrations.js`）
-- [x] 建立统一对象注册表（`src/core/registry.js`）并与停泊/释放事件同步
-- [x] 建立统一分级日志与安全执行工具（`src/core/logger.js`）
-- [x] 建立跨层命令桥接与业务编排服务（`src/core/serviceBridge.js`、`src/services/dockService.js`）
-- [x] 彻底消除 `scanner` ↔ `dockEngine` ↔ `ui` ↔ `diagnostics` 循环依赖（静态检测 0 环路）
-- [x] 统一版本号（`2.3.6`）、更新 `manifest.json` 的 `homePage` 与 `sha256`、扩展 CI 监听路径
-- [x] 新增自动化测试套件 `tests/p1_core.test.mjs`（8/8 通过）
+- [x] 定义扩展对象模型（`createExtensionObject`）
+- [x] 定义悬浮 UI 对象模型（`createFloatingUiObject`）
+- [x] 定义资源对象模型（`createResourceObject`：世界书/预设/正则/酒馆助手脚本/前端脚本）
+- [x] 定义用户自定义入口模型（`createCustomEntryObject`）
+- [x] 设计稳定且不依赖显示名称的唯一 ID（`src/core/idGenerator.js`）
+- [x] 支持同一对象出现在多个分类或视图中（`src/core/relations.js` 多对多映射）
+- [x] 分类、标签、收藏只保存 ID 引用关系，不复制原始对象
+- [x] 处理对象改名、消失、重新出现和来源变化（`src/core/registry.js` 别名解析与状态跃迁事件）
+- [x] 严格区分「从收纳盒移除索引（`removeFromIndex`）」与「删除原始资源（`requestOriginalDelete`）」
+- [x] 升级数据迁移至 `schemaVersion: 3` 并通过 P1 + P2 全部 14 项自动化测试

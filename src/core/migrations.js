@@ -4,12 +4,14 @@
  * 版本说明：
  *  - v1（无 schemaVersion 字段）：v2.x 遗留 localStorage 结构（st_glass_storage_box_v4）
  *  - v2：P1 核心架构重构结构，引入 schemaVersion 字段并保留全部 v1 字段向后兼容
+ *  - v3：P2 统一对象与纯引用关系结构，新增 relations（categories/tags/favorites/recents）与 legacySigToId 映射，同时保留旧字段
  */
 import { createLogger } from './logger.js';
+import { createStableObjectId } from './idGenerator.js';
 
 const log = createLogger('migrations');
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 export const LEGACY_BACKUP_SUFFIX = '_backup_pre_v3';
 
 const MIGRATION_STEPS = {
@@ -28,6 +30,75 @@ const MIGRATION_STEPS = {
       next.itemModes = {};
     }
     next.schemaVersion = 2;
+    return next;
+  },
+
+  2(data) {
+    const next = { ...data };
+    const legacySigToId =
+      next.legacySigToId && typeof next.legacySigToId === 'object' && !Array.isArray(next.legacySigToId)
+        ? { ...next.legacySigToId }
+        : {};
+
+    const ensureSigId = (sig) => {
+      if (!sig || typeof sig !== 'string') return '';
+      if (!legacySigToId[sig]) {
+        const srcType = next.itemSources?.[sig];
+        const provider = srcType === 'script' ? 'tavern-helper' : 'sillytavern';
+        legacySigToId[sig] = createStableObjectId({
+          type: 'floating-ui',
+          subtype: 'ball',
+          provider,
+          identityKey: sig,
+        });
+      }
+      return legacySigToId[sig];
+    };
+
+    const categories = {};
+    if (Array.isArray(next.folders)) {
+      next.folders.forEach((f, idx) => {
+        if (f && typeof f.id === 'string' && f.id) {
+          categories[f.id] = {
+            id: f.id,
+            name: String(f.name || f.id),
+            icon: '',
+            order: idx,
+            itemIds: [],
+          };
+        }
+      });
+    }
+
+    if (next.itemFolders && typeof next.itemFolders === 'object') {
+      for (const [sig, folderId] of Object.entries(next.itemFolders)) {
+        if (!folderId || typeof folderId !== 'string') continue;
+        const oid = ensureSigId(sig);
+        if (!oid) continue;
+        if (!categories[folderId]) {
+          categories[folderId] = { id: folderId, name: folderId, icon: '', order: Object.keys(categories).length, itemIds: [] };
+        }
+        if (!categories[folderId].itemIds.includes(oid)) {
+          categories[folderId].itemIds.push(oid);
+        }
+      }
+    }
+
+    for (const sig of Object.keys(next.savedBalls || {})) {
+      ensureSigId(sig);
+    }
+    if (Array.isArray(next.order)) {
+      for (const sig of next.order) ensureSigId(sig);
+    }
+
+    next.legacySigToId = legacySigToId;
+    next.relations = next.relations && typeof next.relations === 'object'
+      ? next.relations
+      : { categories, tags: {}, favorites: [], recents: [] };
+    if (!Array.isArray(next.customEntries)) {
+      next.customEntries = [];
+    }
+    next.schemaVersion = 3;
     return next;
   },
 };

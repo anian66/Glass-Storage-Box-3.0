@@ -210,3 +210,13 @@ graph TD
 
 - **静态循环依赖检查**：0 条环路（由 `tests/p1_core.test.mjs` 自动验证）。
 - **数据迁移**：`st_glass_storage_box_v4` 引入 `schemaVersion: 2`，自动备份旧版配置至 `st_glass_storage_box_v4_backup_pre_v3`。
+
+---
+
+## 10. P2 统一对象注册与数据模型（当前真实结构）
+
+- `src/core/idGenerator.js`：基于确定性 FNV-1a 哈希生成不依赖显示名称的唯一 ID（`createStableObjectId` / `createCustomEntryId`）及别名键（`legacy:*`、`source:*`、`plugin:*`）。
+- `src/core/models.js`：统一规范四类管理对象（`extension`、`floating-ui`、`resource`、`custom-entry`），提供工厂函数与 `REMOVAL_MODES`（`index-only` vs `delete-original`）。
+- `src/core/relations.js`：`RelationStore` 仅存储对象 ID 引用（支持多对多分类、标签、收藏与最近使用），绝不复制原始对象。
+- `src/core/registry.js`：支持别名命中、改名/消失/重现/来源变化事件（`registry:renamed` / `registry:disappeared` / `registry:reappeared` / `registry:sourceChanged`），并严格隔离 `removeFromIndex()` 与受控的 `requestOriginalDelete()`。
+- `src/core/migrations.js`：升级至 `schemaVersion: 3`，将旧版 `folders`/`itemFolders`/`savedBalls`/`order` 幂等迁移生成 `legacySigToId` 与 `relations`，同时保留全部旧字段向后兼容。
