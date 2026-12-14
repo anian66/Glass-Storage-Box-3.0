@@ -133,10 +133,18 @@ export function setManagedTimeout(fn, delay) {
   return id;
 }
 
-export const SCRIPT_VERSION = '2.3.6';
+export const SCRIPT_VERSION = '3.0.0';
 export const LEGACY_HOTPATCH_KEY = 'st_glass_storage_box_hotpatch_v1';
 export const DEFAULT_UPDATE_SOURCE = 'anian66/Glass-Storage-Box-3.0'; // 可填 GitHub 仓库（如 "用户名/仓库名"）或 manifest.json 直链
 export const BUILTIN_CHANGELOG = [
+  {
+    version: '3.0.0',
+    date: '2026-12-14',
+    items: [
+      '新增：升级为统一管理中心，能一站管世界书、预设、正则、脚本和悬浮球，还加了备份恢复与权限保护。',
+      '修复：修好模块互相缠绕和卸载残留监听的问题，升级老数据更稳、不怕丢设置。',
+    ],
+  },
   {
     version: '2.3.6',
     date: '2026-12-10',

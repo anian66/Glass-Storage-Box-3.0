@@ -83,7 +83,7 @@ export class ResourceService {
     const ctx = context || resolveHostContext();
     let available = false;
     try {
-      available = Boolean(adapter.detect(ctx));
+      available = Boolean(await adapter.detect(ctx));
     } catch (err) {
       log.warn(`检测适配器 ${adapterId} 失败`, err);
       return { adapterId, ok: false, reason: 'detect-failed', added: 0, updated: 0, disappeared: 0, total: 0 };

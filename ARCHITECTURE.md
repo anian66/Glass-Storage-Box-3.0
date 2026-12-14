@@ -258,3 +258,10 @@ graph TD
 - `src/services/actionService.js`：统一动作执行器，强制实施 L1（默认允许）/ L2（按能力与公开接口开放）/ L3（必须同时 `authorized: true && confirmed: true` 且自动前置备份）三级权限策略，并维护动作审计日志与撤销栈。
 - `src/core/backupService.js`：提供带 FNV-1a 校验和防篡改的配置快照备份、恢复前自动安全快照以及 `safeMigrate` 数据迁移失败回滚保护。
 - `src/diagnostics/diagnosticsCenter.js`：聚合扩展扫描、资源索引、DOM 接管冲突、接管/恢复记录完整性、生命周期监听器/观察器清理健康度与错误/动作失败审计六大诊断域。
+---
+
+## P7 正式发布架构核验（v3.0.0）
+
+- **版本号与校验统一**：`manifest.json`、`package.json`、`st_floating_dock.js`、`modules/state.js`、`README.md`、`CHANGELOG.md` 均已统一为 **`3.0.0`**，`manifest.json` 的 `sha256` 与 `st_floating_dock.js` 严格一致。
+- **依赖图健康度**：全仓库 ES Module 静态导入图保持 **0 循环依赖**，严格遵守 `UI -> Service -> Adapter/Scanner -> Core` 与 legacy `modules/` 单向解耦边界。
+- **稳定性与安全收口**：完成重复初始化/停用启用/卸载清理回归、DOM 接管与恢复护栏校验、旧版配置无损迁移与失败回滚保护、2,000 条大量资源性能基准、以及 500 轮连续运行监听器与日志有界性验证。
